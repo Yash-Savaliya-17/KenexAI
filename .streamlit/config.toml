@@ -1,0 +1,23 @@
+[theme]
+base = "light"
+primaryColor = "#D97757"
+backgroundColor = "#FFFDF9"
+secondaryBackgroundColor = "#F3ECE2"
+textColor = "#1A1A2E"
+linkColor = "#D97757"
+borderColor = "#DDD5CA"
+baseRadius = "0.5rem"
+buttonRadius = "0.5rem"
+font = "Space Grotesk"
+headingFont = "Space Grotesk"
+codeFont = "Space Mono"
+baseFontSize = 16
+baseFontWeight = 400
+showWidgetBorder = true
+showSidebarBorder = false
+
+[theme.sidebar]
+primaryColor = "#D97757"
+backgroundColor = "#1E1E2C"
+secondaryBackgroundColor = "#2A2A3C"
+textColor = "#E5DDD3"

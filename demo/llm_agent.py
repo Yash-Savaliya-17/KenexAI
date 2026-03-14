@@ -18,12 +18,16 @@ CUSTOMED_ENDPOINT = "https://aalto-openai-apigw.azure-api.net"
 
 
 class ChatBot():
-  def __init__(self, api_key: str, model: str):
-    self.llm = ChatOpenAI(
-      model=model, 
-      api_key=api_key, 
-      temperature=0.1
-    )
+  def __init__(self, api_key: str, model: str, base_url: str = ""):
+    llm_kwargs = {
+      "model": model,
+      "api_key": api_key,
+      "temperature": 0.1,
+    }
+    if base_url:
+      llm_kwargs["base_url"] = base_url
+
+    self.llm = ChatOpenAI(**llm_kwargs)
 
   def generate_subquestions(self, question: str):
     system_message = SystemMessage(content="""

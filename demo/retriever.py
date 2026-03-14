@@ -1,6 +1,7 @@
 import sys
 sys.dont_write_bytecode = True
 
+import re
 from typing import List
 from pydantic import BaseModel, Field
 
@@ -33,6 +34,20 @@ class RAGRetriever():
     self.vectorstore = vectorstore_db
     self.df = df
 
+  def _extract_name_from_resume(self, resume_text: str) -> str:
+    name_match = re.search(r"(?im)^name\s*[:\-]\s*([^\n\r]+)", resume_text)
+    if name_match:
+      return name_match.group(1).strip()
+
+    for line in resume_text.splitlines()[:5]:
+      clean_line = line.strip()
+      if not clean_line:
+        continue
+      # Heuristic: many resumes start with a short name line.
+      if len(clean_line) <= 60 and re.search(r"[A-Za-z]", clean_line):
+        return clean_line
+    return "Unknown"
+
   def __reciprocal_rank_fusion__(self, document_rank_list: list[dict], k=50):
     fused_scores = {}
     for doc_list in document_rank_list:
@@ -60,7 +75,8 @@ class RAGRetriever():
     retrieved_ids = list(sorted(doc_id_with_score, key=doc_id_with_score.get, reverse=True))[:threshold]
     retrieved_documents = [id_resume_dict[id] for id in retrieved_ids]
     for i in range(len(retrieved_documents)):
-      retrieved_documents[i] = "Applicant ID " + retrieved_ids[i] + "\n" + retrieved_documents[i]
+      candidate_name = self._extract_name_from_resume(retrieved_documents[i])
+      retrieved_documents[i] = "Applicant ID " + retrieved_ids[i] + "\nCandidate Name: " + candidate_name + "\n" + retrieved_documents[i]
     return retrieved_documents 
    
 
@@ -82,6 +98,15 @@ class SelfQueryRetriever(RAGRetriever):
     }
 
   def retrieve_docs(self, question: str, llm, rag_mode: str):
+    # Reset metadata for every user turn to avoid leaking state between queries.
+    self.meta_data = {
+      "rag_mode": rag_mode,
+      "query_type": "no_retrieve",
+      "extracted_input": "",
+      "subquestion_list": [],
+      "retrieved_docs_with_scores": []
+    }
+
     @tool(args_schema=ApplicantID)
     def retrieve_applicant_id(id_list: list):
       """Retrieve resumes for applicants in the id_list"""
@@ -121,11 +146,44 @@ class SelfQueryRetriever(RAGRetriever):
         self.meta_data["query_type"] = response.tool
         self.meta_data["extracted_input"] = response.tool_input
         return toolbox[response.tool].run(response.tool_input)
-      
-    self.meta_data["rag_mode"] = rag_mode
-    llm_func_call = llm.llm.bind(functions=[format_tool_to_openai_function(tool) for tool in [retrieve_applicant_id, retrieve_applicant_jd]])
 
-    chain = self.prompt | llm_func_call | OpenAIFunctionsAgentOutputParser() | router
-    result = chain.invoke({"input": question})
+    def extract_candidate_ids(text: str) -> list[str]:
+      # Support forms like: applicant id 2, applicant #2, id 2, ID: 2
+      id_matches = re.findall(r"(?:applicant\s*)?(?:id|#)\s*[:#-]?\s*(\d+)", text, flags=re.IGNORECASE)
+      if not id_matches:
+        return []
+      # Keep order, remove duplicates
+      seen = set()
+      ordered_ids = []
+      for candidate_id in id_matches:
+        if candidate_id not in seen:
+          seen.add(candidate_id)
+          ordered_ids.append(candidate_id)
+      return ordered_ids
+
+    try:
+      llm_func_call = llm.llm.bind(functions=[format_tool_to_openai_function(tool) for tool in [retrieve_applicant_id, retrieve_applicant_jd]])
+      chain = self.prompt | llm_func_call | OpenAIFunctionsAgentOutputParser() | router
+      result = chain.invoke({"input": question})
+    except Exception:
+      result = None
+
+    # Fallback: if function calling is unavailable (common on non-OpenAI endpoints),
+    # first try deterministic ID-based retrieval, then default to JD retrieval.
+    if self.meta_data["query_type"] == "no_retrieve":
+      explicit_ids = extract_candidate_ids(question)
+      if explicit_ids:
+        self.meta_data["query_type"] = "retrieve_applicant_id"
+        self.meta_data["extracted_input"] = {"id_list": explicit_ids}
+        result = retrieve_applicant_id.run({"id_list": explicit_ids})
+      else:
+        self.meta_data["query_type"] = "retrieve_applicant_jd"
+        subquestion_list = [question]
+        if rag_mode == "RAG Fusion":
+          subquestion_list += llm.generate_subquestions(question)
+        self.meta_data["subquestion_list"] = subquestion_list
+        retrieved_ids = self.retrieve_id_and_rerank(subquestion_list)
+        self.meta_data["retrieved_docs_with_scores"] = retrieved_ids
+        result = self.retrieve_documents_with_id(retrieved_ids)
 
     return result
