@@ -11,16 +11,21 @@ from warehouse.models import DimCandidate
 from matching.embeddings import EmbeddingGenerator
 from matching.matcher import MatchEngine
 from ui.components.charts import match_score_chart
+from ui.components.theme import apply_theme
 
 settings = get_settings()
 
 st.set_page_config(page_title="Job Matching", page_icon="🎯", layout="wide")
-st.title("🎯 Job-Candidate Matching Engine")
+apply_theme()
 
-st.markdown("""
-Match a job description against candidates in the warehouse using **Sentence-BERT embeddings**
-and **cosine similarity** scoring. Candidates are ranked by how well their resume matches the job requirements.
-""")
+st.markdown(
+    "<h1 style='margin-bottom:0;font-size:1.8rem'>Job-Candidate Matching</h1>"
+    "<p style='color:#8C857E; font-size:0.85rem; margin-top:0.25rem; margin-bottom:1.5rem;"
+    " font-family:Space Grotesk,sans-serif; letter-spacing:0.01em'>"
+    "SBERT embeddings + cosine similarity scoring to rank candidates against job descriptions"
+    "</p>",
+    unsafe_allow_html=True,
+)
 
 # Initialize DB
 if "db_initialized" not in st.session_state:
@@ -67,7 +72,7 @@ if match_button and job_description.strip():
             )
 
     if results:
-        st.markdown(f"### Top {len(results)} Matching Candidates")
+        st.markdown(f"##### Top {len(results)} Matching Candidates")
 
         # Score chart
         st.plotly_chart(match_score_chart(results), use_container_width=True)

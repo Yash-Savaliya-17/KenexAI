@@ -20,11 +20,21 @@ from ui.components.charts import (
     category_breakdown_chart,
     pipeline_stats_chart,
 )
+from ui.components.theme import apply_theme
 
 settings = get_settings()
 
 st.set_page_config(page_title="Talent Analytics", page_icon="📊", layout="wide")
-st.title("📊 Talent Analytics Dashboard")
+apply_theme()
+
+st.markdown(
+    "<h1 style='margin-bottom:0;font-size:1.8rem'>Talent Analytics</h1>"
+    "<p style='color:#8C857E; font-size:0.85rem; margin-top:0.25rem; margin-bottom:1.5rem;"
+    " font-family:Space Grotesk,sans-serif; letter-spacing:0.01em'>"
+    "Explore skill distributions, categories, and candidate insights"
+    "</p>",
+    unsafe_allow_html=True,
+)
 
 # Initialize DB
 if "db_initialized" not in st.session_state:
@@ -40,7 +50,7 @@ with st.sidebar:
 
 # ─── Pipeline Overview ────────────────────────────────────────────────────────
 
-st.markdown("### Pipeline Overview")
+st.markdown("##### Pipeline Overview")
 
 with get_session() as session:
     stats = get_pipeline_stats(session)
@@ -59,7 +69,7 @@ st.divider()
 
 # ─── Skill Distribution ──────────────────────────────────────────────────────
 
-st.markdown("### Skill Distribution")
+st.markdown("##### Skill Distribution")
 
 with get_session() as session:
     skill_df = get_skill_distribution(session, top_n=top_n_skills)
@@ -73,7 +83,7 @@ st.divider()
 
 # ─── Category Breakdown ──────────────────────────────────────────────────────
 
-st.markdown("### Category Breakdown")
+st.markdown("##### Category Breakdown")
 
 with get_session() as session:
     category_df = get_category_breakdown(session)
@@ -87,7 +97,7 @@ st.divider()
 
 # ─── Candidate Explorer ──────────────────────────────────────────────────────
 
-st.markdown("### Candidate Explorer")
+st.markdown("##### Candidate Explorer")
 
 search_query = st.text_input("Search candidates by name or keyword", key="candidate_search")
 

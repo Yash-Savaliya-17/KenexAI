@@ -12,11 +12,21 @@ from pipeline.etl_runner import run_full_pipeline, run_incremental
 from pipeline.bronze import BronzeLayer
 from ingestion.sources import load_uploaded_files
 from ui.components.charts import pipeline_stats_chart
+from ui.components.theme import apply_theme
 
 settings = get_settings()
 
 st.set_page_config(page_title="Data Pipeline", page_icon="🔄", layout="wide")
-st.title("🔄 Data Pipeline Management")
+apply_theme()
+
+st.markdown(
+    "<h1 style='margin-bottom:0;font-size:1.8rem'>Data Pipeline</h1>"
+    "<p style='color:#8C857E; font-size:0.85rem; margin-top:0.25rem; margin-bottom:1.5rem;"
+    " font-family:Space Grotesk,sans-serif; letter-spacing:0.01em'>"
+    "Manage data ingestion, ETL processing, and simulation"
+    "</p>",
+    unsafe_allow_html=True,
+)
 
 # Initialize DB
 if "db_initialized" not in st.session_state:
@@ -25,7 +35,7 @@ if "db_initialized" not in st.session_state:
 
 # ─── Pipeline Status ──────────────────────────────────────────────────────────
 
-st.markdown("### Pipeline Status")
+st.markdown("##### Pipeline Status")
 
 with get_session() as session:
     stats = get_pipeline_stats(session)
@@ -47,8 +57,8 @@ st.divider()
 
 # ─── Upload New Resumes ──────────────────────────────────────────────────────
 
-st.markdown("### Upload New Resumes")
-st.markdown("Upload PDF, Word (.docx), or CSV files to add resumes to the pipeline.")
+st.markdown("##### Upload New Resumes")
+st.caption("Upload PDF, Word (.docx), or CSV files to add resumes to the pipeline.")
 
 uploaded_files = st.file_uploader(
     "Choose resume files",
@@ -83,7 +93,7 @@ st.divider()
 
 # ─── ETL from Existing Data ──────────────────────────────────────────────────
 
-st.markdown("### Run ETL Pipeline")
+st.markdown("##### Run ETL Pipeline")
 
 col1, col2 = st.columns(2)
 
@@ -132,8 +142,8 @@ st.divider()
 
 # ─── Data Simulator ──────────────────────────────────────────────────────────
 
-st.markdown("### Data Source Simulator")
-st.markdown("Simulate real-time resume ingestion by streaming records at intervals.")
+st.markdown("##### Data Source Simulator")
+st.caption("Simulate real-time resume ingestion by streaming records at intervals.")
 
 sim_col1, sim_col2 = st.columns(2)
 with sim_col1:

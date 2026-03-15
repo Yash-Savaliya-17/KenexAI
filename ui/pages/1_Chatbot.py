@@ -22,11 +22,21 @@ from ingestion.sources import load_uploaded_files
 from warehouse.database import get_session, init_db
 from warehouse.queries import get_candidates_dataframe
 import ui.components.verbosity as verbosity
+from ui.components.theme import apply_theme
 
 settings = get_settings()
 
 st.set_page_config(page_title="RAG Chatbot", page_icon="💬", layout="wide")
-st.title("💬 RAG Chatbot")
+apply_theme()
+
+st.markdown(
+    "<h1 style='margin-bottom:0;font-size:1.8rem'>RAG Chatbot</h1>"
+    "<p style='color:#8C857E; font-size:0.85rem; margin-top:0.25rem; margin-bottom:1.5rem;"
+    " font-family:Space Grotesk,sans-serif; letter-spacing:0.01em'>"
+    "Retrieval-Augmented Generation for intelligent resume screening"
+    "</p>",
+    unsafe_allow_html=True,
+)
 
 # ─── Welcome Message ──────────────────────────────────────────────────────────
 
