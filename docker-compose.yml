@@ -1,0 +1,46 @@
+# Resume Screening & Talent Analytics
+#
+# Usage:
+#   docker compose up --build        # build image and start
+#   docker compose up -d             # start detached
+#   docker compose down              # stop and remove
+#   docker compose logs -f resume    # tail logs
+
+services:
+  resume:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: resume-screening-app
+    ports:
+      - "8501:8501"
+
+    # Inject .env variables at runtime (secrets stay out of the image)
+    env_file:
+      - .env
+
+    volumes:
+      # Persistent data stores (bind mounts)
+      - ./warehouse.db:/app/warehouse.db
+      - ./chromadb:/app/chromadb
+      - ./vectorstore-pdf:/app/vectorstore-pdf
+      - ./vectorstore-synthetic:/app/vectorstore-synthetic
+      - ./vectorstore:/app/vectorstore
+      - ./data:/app/data
+      - ./warehouse/bronze:/app/warehouse/bronze
+
+      # Named volume for HuggingFace model cache (~80 MB)
+      - hf_cache:/app/.cache/huggingface
+
+    restart: unless-stopped
+
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+        reservations:
+          memory: 1G
+
+volumes:
+  hf_cache:
+    name: resume-hf-cache
