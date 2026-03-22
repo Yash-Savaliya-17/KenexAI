@@ -86,6 +86,27 @@ To run the Streamlit demo locally:
 streamlit run demo/interface.py
 ```
 
+## Docker Deployment
+
+For local or self-hosted deployment using Docker:
+
+```bash
+# 1. Copy environment template and configure your API key
+cp .env.example .env
+
+# 2. Edit .env and add your NEBIUS_API_KEY
+# Windows: notepad .env
+# macOS/Linux: nano .env
+
+# 3. Build and start the application
+docker compose up --build
+
+# 4. Access the application
+# Open http://localhost:8501 in your browser
+```
+
+For complete Docker documentation including troubleshooting, security best practices, and advanced configuration, see **[DEPLOYMENT.md](DEPLOYMENT.md)**.
+
 ## Contributions
 
 The design of the demo chatbot is relatively simple because it only serves to show the bigger picture of the potential of RAG-like systems in the recruitment domain. As such, the system is still very much a work in progress and any suggestion, feedback, or contribution is highly appreciated! Please share them at [Issue](https://github.com/Hungreeee/Resume-Screening-RAG-Pipeline/issues). 
