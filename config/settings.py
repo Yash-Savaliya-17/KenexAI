@@ -3,6 +3,12 @@ from functools import lru_cache
 from pydantic_settings import BaseSettings
 from pydantic import Field
 
+try:
+    import streamlit as st
+    HAS_STREAMLIT = True
+except ImportError:
+    HAS_STREAMLIT = False
+
 
 class Settings(BaseSettings):
     # Data paths
@@ -63,4 +69,31 @@ class Settings(BaseSettings):
 
 @lru_cache()
 def get_settings() -> Settings:
-    return Settings()
+    """
+    Load settings from Streamlit secrets (if available) or .env file.
+    Streamlit Cloud will use secrets.toml, local dev uses .env
+    """
+    settings_dict = {}
+
+    # Try to load from Streamlit secrets first (production)
+    if HAS_STREAMLIT:
+        try:
+            for key in [
+                "DATA_PATH", "FAISS_PATH", "EMBEDDING_MODEL",
+                "NEBIUS_API_KEY", "NIBUS_API_KEY", "OPENAI_API_KEY",
+                "LLM_BASE_URL", "OPENAI_BASE_URL", "LLM_MODEL",
+                "CHROMA_PATH", "CHROMA_COLLECTION", "DB_URL",
+                "BRONZE_PATH", "SYNTHETIC_FILL_ENABLED", "PII_SEED",
+                "SIMULATOR_INTERVAL_SEC", "MATCH_TOP_K", "MIN_RESUME_LENGTH",
+                "MAX_RESUME_LENGTH", "RAG_K_THRESHOLD", "CHUNK_SIZE", "CHUNK_OVERLAP"
+            ]:
+                if key in st.secrets:
+                    settings_dict[key] = st.secrets[key]
+        except Exception:
+            pass  # Fallback to .env if Streamlit secrets fail
+
+    # If nothing loaded from Streamlit, use .env (local development)
+    if not settings_dict:
+        return Settings()
+
+    return Settings(**settings_dict)

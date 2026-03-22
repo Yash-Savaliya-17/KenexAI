@@ -21,8 +21,8 @@ build/
 
 
 
-# Streamlit
-.streamlit/
+# Streamlit - secrets not tracked, config is committed
+.streamlit/secrets.toml
 
 # IDE
 .vscode/
